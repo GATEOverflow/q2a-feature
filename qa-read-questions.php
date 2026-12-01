@@ -11,11 +11,10 @@ class user_reads_page
 
     public function suggest_requests()
     {
-        $guest_handle = qa_get_logged_in_handle();
         return [
             [
-                'title' => qa_lang('featured_lang/all_reads'),
-                'request' => 'read/' . $guest_handle . '/',
+                'title' => qa_lang('featured_lang/all_read'),
+                'request' => 'read',
                 'nav' => 'M',
             ],
         ];
