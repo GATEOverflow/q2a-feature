@@ -2,9 +2,16 @@
 
 class qa_read_stats_page
 {
+	private $urltoroot;
+	private $directory;
     public function match_request($request)
     {
         return $request === 'read-stats';
+    }
+	function load_module($directory, $urltoroot)
+    {
+        $this->directory = $directory;
+        $this->urltoroot = $urltoroot;
     }
 
     public function process_request($request)
@@ -185,7 +192,7 @@ class qa_read_stats_page
 		foreach ($jsCategories as $c) {
 			$html .= '<option value="' . qa_html($c['id']) . '">' . qa_html($c['title']) . '</option>';
 		}
-		$version = 1.3;
+		$version = 2.3;
 		$html .= '
 							</select>
 						</div>
@@ -197,8 +204,8 @@ class qa_read_stats_page
 
 			<div id="chartContainer"></div>
 			<div id="chartContainerByCategory"></div>
-			<link rel="stylesheet" href="' . qa_path_html('qa-plugin/reader/qa-read-analytics.css?v=' . $version) . '">
-			<script src="' . qa_path_html('qa-plugin/reader/qa-read-analytics.js?v=' . $version) . '"></script>
+			<link rel="stylesheet" href="' . $this->urltoroot . 'qa-read-analytics.css?v=' . $version. '">
+			<script src="' . $this->urltoroot . 'qa-read-analytics.js?v=' . $version . '"></script>
 			<script src="https://cdn.canvasjs.com/canvasjs.min.js"></script>
 			<script type="text/javascript">
 			const fromProvided = '.$fromProvided.';
@@ -496,18 +503,31 @@ class qa_read_stats_page
 				$tagAnalysisHtml .= '</tr></thead><tbody>';
 
 				foreach ($restrictedTags as $tagKey => $tagName) {
-					$tagAnalysisHtml .= '<tr><td><strong>' . qa_html($tagName) . '</strong></td>';
+					$rowHtml = '<tr><td><strong>' . qa_html($tagName) . '</strong></td>';
+					$show_tag = 0;
+
 					foreach ($restrictedTagAnalysis as $analysis) {
 						$tagCount = 0;
+
 						foreach ($analysis['tags'] as $tag) {
 							if (strtolower($tag['tag']) === $tagKey) {
 								$tagCount = $tag['count'];
 								break;
 							}
 						}
-						$tagAnalysisHtml .= '<td>' . (int)$tagCount . '</td>';
+
+						if ($tagCount > 0) {
+							$show_tag = 1;
+						}
+
+						$rowHtml .= '<td>' . ($tagCount > 0 ? (int)$tagCount : 0) . '</td>';
 					}
-					$tagAnalysisHtml .= '</tr>';
+
+					$rowHtml .= '</tr>';
+
+					if ($show_tag === 1) {
+						$tagAnalysisHtml .= $rowHtml;
+					}
 				}
 
 				$tagAnalysisHtml .= '<tr><td><strong>' . qa_lang_html('featured_lang/total_restricted_questions') . '</strong></td>';
