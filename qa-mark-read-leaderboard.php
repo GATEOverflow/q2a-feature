@@ -1,7 +1,14 @@
 <?php
 class mark_read_leaderboard {
+    private $urltoroot;
+	private $directory;
     public function match_request($request) {
         return $request == 'read-leaderboard';
+    }
+    function load_module($directory, $urltoroot)
+    {
+        $this->directory = $directory;
+        $this->urltoroot = $urltoroot;
     }
 
     public function process_request($request) {
@@ -104,11 +111,11 @@ class mark_read_leaderboard {
 
         // Leaderboard table container
         $html .= '<h3 id="leaderboardTitle"></h3>';
-        $version = 1.3;
+        $version = 2.3;
         $html .= '<div id="leaderboardTable" class="q2a-leaderboard-table-wrap"></div>';
-        $html .= '<link rel="stylesheet" href="' . qa_path_html('qa-plugin/reader/qa-read-analytics.css?v=' . $version) . '">';
-        $html .= '<script src="' . qa_path_html('qa-plugin/reader/qa-read-analytics.js?v=' . $version) . '"></script>';
-
+        $html .= '<link rel="stylesheet" href="' . $this->urltoroot . 'qa-read-analytics.css?v=' . $version. '">';
+        $html .= '<script src="' . $this->urltoroot . 'qa-read-analytics.js?v=' . $version . '"></script>';
+        
         // Admin features: show restricted question counts
         $isAdmin = qa_get_logged_in_level() >= QA_USER_LEVEL_ADMIN;
 
