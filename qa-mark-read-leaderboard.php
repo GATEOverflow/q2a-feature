@@ -73,47 +73,87 @@ class mark_read_leaderboard {
 			</p>
 		</div>';
 
-        $html = $infoBox.'<div style="margin-bottom:15px;">
-                    <label>' . qa_lang('featured_lang/from') . ': 
-                        <input type="date" id="fromDate" value="' . qa_html($from) . '"></label>
-                    <label>' . qa_lang('featured_lang/to') . ': 
-                        <input type="date" id="toDate" value="' . qa_html($to) . '"></label>
-                    <label>' . qa_lang('featured_lang/category') . ':
-                        <select id="categorySelect" multiple size="6" style="vertical-align: middle; min-width:220px;">
-                            <option value="__all__" selected>(All Categories)</option>';
+        $html = $infoBox.'<div class="q2a-leaderboard-controls">
+                    <label>' . qa_lang('featured_lang/from') . '<input type="date" id="fromDate" value="' . qa_html($from) . '"></label>
+                    <label>' . qa_lang('featured_lang/to') . '<input type="date" id="toDate" value="' . qa_html($to) . '"></label>
+                    <div class="q2a-leaderboard-category"><span class="q2a-field-label">' . qa_lang('featured_lang/category') . '</span>
+                        <div class="q2a-multiselect" data-select-id="categorySelect">
+                            <button type="button" class="q2a-multiselect-trigger" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="q2a-multiselect-summary">' . qa_lang('featured_lang/all_categories') . '</span><span class="q2a-multiselect-chevron" aria-hidden="true"></span>
+                            </button>
+                            <div class="q2a-multiselect-menu" role="listbox" aria-multiselectable="true" hidden>
+                                <label class="q2a-multiselect-option"><input type="checkbox" value="__all__" checked><span>' . qa_lang('featured_lang/all_categories') . '</span></label>';
+        foreach ($categories as $c) {
+            $html .= '<label class="q2a-multiselect-option"><input type="checkbox" value="' . (int)$c['categoryid'] . '"><span>' . qa_html($c['title']) . '</span></label>';
+        }
+        $html .= '           </div>
+                            <select id="categorySelect" class="q2a-native-select" multiple aria-hidden="true" tabindex="-1" aria-label="' . qa_lang('featured_lang/category') . '">
+                                <option value="__all__" selected>' . qa_lang('featured_lang/all_categories') . '</option>';
         foreach ($categories as $c) {
             $html .= '<option value="' . (int)$c['categoryid'] . '">' . qa_html($c['title']) . '</option>';
         }
-        $html .= '   </select>
-                    </label>
-                    <button id="applyFilter" class="qa-form-tall-button">' . qa_lang('featured_lang/filter') . '</button>
-					<span style="opacity:.75;">' . qa_lang('featured_lang/min_reads') . ': ' . (int)$min_reads .
-                     ' &nbsp;|&nbsp; ' . strtr(qa_lang('featured_lang/showing_top'), ['^' => $maxRank]) . '</span>
+        $html .= '           </select>
+                        </div>
+                    </div>
+                    <button id="applyFilter" class="qa-form-tall-button q2a-leaderboard-button">' . qa_lang('featured_lang/filter') . '</button>
+					<div class="q2a-leaderboard-badges">
+						<span>' . qa_lang('featured_lang/min_reads') . ': <strong>' . (int)$min_reads . '</strong></span>
+						<span>' . strtr(qa_lang('featured_lang/showing_top'), ['^' => $maxRank]) . '</span>
+					</div>
                  </div>';
 
         // Leaderboard table container
         $html .= '<h3 id="leaderboardTitle"></h3>';
-        $html .= '<div id="leaderboardTable"></div>';
-		
-		$html .= '<style>
-		.qa-info-box {
-			background: #f0f7ff;
-			border: 1px solid #bcd;
-			padding: 10px 15px;
-			margin-bottom: 15px;
-			border-radius: 6px;
-			font-size: 14px;
-		}
-		.qa-info-box a {
-			font-weight: bold;
-			color: #0073e6;
-			text-decoration: none;
-		}
-		.qa-info-box a:hover {
-			text-decoration: underline;
-		}
+        $version = 1.3;
+        $html .= '<div id="leaderboardTable" class="q2a-leaderboard-table-wrap"></div>';
+        $html .= '<link rel="stylesheet" href="' . qa_path_html('qa-plugin/reader/qa-read-analytics.css?v=' . $version) . '">';
+        $html .= '<script src="' . qa_path_html('qa-plugin/reader/qa-read-analytics.js?v=' . $version) . '"></script>';
 
-		</style>';
+        // Admin features: show restricted question counts
+        $isAdmin = qa_get_logged_in_level() >= QA_USER_LEVEL_ADMIN;
+
+        // Count distinct questions carrying any globally restricted tag.
+        $restrictedCounts = [];
+        $restrictedTags = [];
+        foreach (preg_split('/[,]+/', (string)qa_opt('qa-filtertags-global')) ?: [] as $tagName) {
+            $tagName = trim($tagName);
+            if ($tagName !== '') {
+                $restrictedTags[strtolower($tagName)] = true;
+            }
+        }
+
+        if (count($restrictedTags)) {
+            $restrictedRows = qa_db_read_all_assoc(qa_db_query_sub(
+                'SELECT DISTINCT ur.userid, ur.postid, p.tags
+                 FROM ^userread_events ur
+                 JOIN ^posts p ON p.postid = ur.postid
+                 WHERE ur.read_date BETWEEN $ AND $',
+                $from, $to
+            ));
+
+            foreach ($restrictedRows as $r) {
+                $questionTags = preg_split('/[\s,]+/u', (string)$r['tags']) ?: [];
+                foreach ($questionTags as $questionTag) {
+                    if (isset($restrictedTags[strtolower(trim($questionTag))])) {
+                        $uid = (int)$r['userid'];
+                        $postid = (int)$r['postid'];
+                        if (!isset($restrictedCounts[$uid])) {
+                            $restrictedCounts[$uid] = [];
+                        }
+                        $restrictedCounts[$uid][$postid] = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($isAdmin) {
+            foreach ($userData as &$u) {
+                $uid = (int)$u['userid'];
+                $u['restricted_count'] = isset($restrictedCounts[$uid]) ? count($restrictedCounts[$uid]) : 0;
+            }
+            unset($u);
+        }
 
         // Pass data to JS
         $html .= '<script>
@@ -121,6 +161,8 @@ class mark_read_leaderboard {
             const allCategories = ' . json_encode($categories) . ';
             const minReads = ' . $min_reads . ';
             const maxRank = ' . $maxRank . ';
+            const isAdmin = ' . ($isAdmin ? 'true' : 'false') . ';
+            const statsBase = "' . qa_path_html('read-stats') . '";
 
             // --- Render Leaderboard ---
             function renderLeaderboard(filteredUsers, selectedCats) {
@@ -148,8 +190,8 @@ class mark_read_leaderboard {
                 // --- Build HTML ---
                 let html = "<table class=\'qa-form-tall-table leaderboard-table\'>";
                 html += "<thead><tr><th>Rank</th><th>User</th><th>Total Reads</th>";
+                if (isAdmin) html += "<th>Restricted Questions</th>";
 
-                // Category headers ONLY if specific categories selected
                 let showCategoryCols = !(selectedCats.includes("__all__") || selectedCats.length===0 || selectedCats.length===1);
                 let catsToShow = [];
                 if (showCategoryCols) {
@@ -161,18 +203,21 @@ class mark_read_leaderboard {
                 html += "</tr></thead><tbody>";
 
                 if (totals.length === 0) {
-                    let colspan = showCategoryCols ? 3+catsToShow.length : 3;
-                    html += "<tr><td colspan=\'"+colspan+"\' style=\'text-align:center;\'>No results</td></tr>";
+                    let colspan = (isAdmin ? 4 : 3) + (showCategoryCols ? catsToShow.length : 0);
+                    html += "<tr><td colspan=\'"+colspan+"\' class=\'q2a-leaderboard-empty\'>No results</td></tr>";
                 } else {
                     totals.forEach(u => {
                         let medal = (u.rank==1?"🥇":(u.rank==2?"🥈":(u.rank==3?"🥉":"")));
                         html += "<tr><td>"+medal+u.rank+"</td>";
                         html += "<td><a href=\'index.php?qa=user/"+u.handle+"\'>"+u.handle+"</a></td>";
-                        html += "<td style=\'text-align:center;\'>"+u.total+"</td>";
+                        html += "<td class=\'q2a-number-cell\'>"+u.total+"</td>";
+                        if (isAdmin) {
+                            html += "<td class=\'q2a-number-cell\'><a href=\'"+statsBase+"?view_userid="+u.userid+"&from="+encodeURIComponent(document.getElementById("fromDate").value)+"&to="+encodeURIComponent(document.getElementById("toDate").value)+"\' class=\'qa-stat-link\'>"+u.restricted_count+"</a></td>";
+                        }
                         if (showCategoryCols) {
                             catsToShow.forEach(c => {
                                 let val = u.categories[c.categoryid] ? u.categories[c.categoryid] : 0;
-                                html += "<td style=\'text-align:center;\'>"+val+"</td>";
+                                html += "<td class=\'q2a-number-cell\'>"+val+"</td>";
                             });
                         }
                         html += "</tr>";
@@ -212,15 +257,6 @@ class mark_read_leaderboard {
             // --- Initial Render ---
             renderLeaderboard(allUsers, ["__all__"]);
         </script>';
-
-        // Styling
-        $html .= '<style>
-            .leaderboard-table { width:100%; border-collapse:collapse; margin-top:10px; }
-            .leaderboard-table th, .leaderboard-table td { border:1px solid #ddd; padding:8px; }
-            .leaderboard-table th { background:#0073e6; color:#fff; }
-            .leaderboard-table tr:nth-child(even) { background:#fafafa; }
-            .leaderboard-table tr:hover { background:#f1f7ff; }
-        </style>';
 
         $content['custom'] = $html;
         return $content;

@@ -102,4 +102,9 @@ return array(
 	'min_read_qualify' => 'Minimum number of reads to qualify:',
 	'max_rank_leaderboard' => 'Maximum ranks on leader board:',
 	
+	// Restricted tag analysis
+	'restricted_tag_analysis' => 'Restricted Tags Reading Analysis',
+    'restricted_tag' => 'Restricted Tag',
+    'total_restricted_questions' => 'Total Restricted Questions',
+    'no_restricted_tags' => 'No restricted tags are configured in qa-filtertags-global.',
 );
