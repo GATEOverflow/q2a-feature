@@ -192,7 +192,7 @@ class qa_read_stats_page
 		foreach ($jsCategories as $c) {
 			$html .= '<option value="' . qa_html($c['id']) . '">' . qa_html($c['title']) . '</option>';
 		}
-		$version = 2.3;
+		$version = 2.4;
 		$html .= '
 							</select>
 						</div>

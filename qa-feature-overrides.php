@@ -128,19 +128,17 @@ function qa_check_page_clicks()
 		}
 		if(qa_opt('qa_featured_enable_user_reads') && qa_is_logged_in())
 		{
-			if(isset($_POST['read-button'])  )
+			if(isset($_POST['read-button']) && qa_check_form_security_code('user_read', qa_post_text('read_formcode')) )
 			{
-				//$postid = $_POST['read-button'];	
-				$query = "insert into ^userreads(userid, postid, marked_date) values (#,#,CURDATE())";
+				$query = "insert ignore into ^userreads(userid, postid) values (#,#)";
 				qa_db_query_sub($query, qa_get_logged_in_userid(), $postid);
-				qa_redirect( qa_request(), $_GET );
+				//qa_redirect( qa_request(), $_GET );
 			}
-			if(isset($_POST['unread-button'])  )
+			if(isset($_POST['unread-button']) && qa_check_form_security_code('user_read', qa_post_text('read_formcode')) )
 			{
-				//$postid = $_POST['unread-button'];	
 				$query = "delete from ^userreads where userid = # and postid = #";
 				qa_db_query_sub($query, qa_get_logged_in_userid(), $postid);
-				qa_redirect( qa_request(), $_GET );
+				//qa_redirect( qa_request(), $_GET );
 			}
 		}
 	}

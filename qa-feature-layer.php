@@ -147,6 +147,29 @@ html[data-theme="dark"] .qa-q-read {
 
 	}
 
+	public function body_script()
+	{
+		qa_html_theme_base::body_script();
+		if (qa_is_logged_in() && qa_opt('qa_featured_enable_user_reads')) {
+			$formcode = qa_get_form_security_code('user_read');
+			$this->output('<script type="text/javascript">');
+			$this->output('(function(){document.addEventListener("click",function(event){');
+			$this->output('var button=event.target.closest("[name=read-button], [name=unread-button]"); if(!button)return;');
+			$this->output('event.preventDefault(); event.stopImmediatePropagation(); if(button.disabled)return;');
+			$this->output('var form=button.form, postid=form&&form.querySelector("[name=postid]"); if(!postid)return;');
+			$this->output('var isRead=button.name==="read-button", originalValue=button.value; button.disabled=true;');
+			$this->output('var data=new URLSearchParams({action:isRead?"read":"unread",postid:postid.value,formcode:' . qa_js($formcode) . '});');
+			$this->output('fetch(' . qa_js(qa_path('pread-toggle')) . ',{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/x-www-form-urlencoded; charset=UTF-8"},body:data.toString()})');
+			$this->output('.then(function(response){if(!response.ok)throw new Error("Request failed");return response.json();}).then(function(response){if(!response||!response.success)throw new Error(response&&response.error?response.error:"Could not update read status.");');
+			$this->output('var marked=isRead; var label=marked?' . qa_js(qa_lang('featured_lang/unread')) . ':' . qa_js(qa_lang('featured_lang/read')) . ';');
+			$this->output('button.name=marked?"unread-button":"read-button"; if(button.tagName==="INPUT"){button.value=label;button.setAttribute("value",label);}else{button.textContent=label;} button.setAttribute("aria-label",label); button.title=marked?' . qa_js(qa_lang('featured_lang/unread_pop')) . ':' . qa_js(qa_lang('featured_lang/read_pop')) . ';');
+			$this->output('var question=document.querySelector(".qa-q-view"); if(question){question.classList.toggle("qa-q-view-read",marked); var badge=question.querySelector(".qa-read-badge"); if(marked&&!badge){badge=document.createElement("span");badge.className="qa-read-badge";badge.textContent="Marked as Read";question.appendChild(badge);}else if(!marked&&badge){badge.remove();}}');
+			$this->output('}).catch(function(error){window.alert(error.message||"Could not update read status. Please try again.");button.value=originalValue;}).finally(function(){button.disabled=false;});');
+			$this->output('},true);})();');
+			$this->output('</script>');
+		}
+	}
+
 	public function q_item_title($q_item)
 	{
 		if(qa_is_logged_in() && qa_opt("qa_featured_enable_user_reads") &&( ($this->template == 'questions') || ($this->template == 'unanswered') || ($this->template == 'question') || ($this->template == 'activity') || ($this->template === 'tag')  ||  ($this->template === 'question') || ($this->template === 'search')) ){
@@ -212,6 +235,7 @@ html[data-theme="dark"] .qa-q-read {
 				$postid=$q_view['raw']['postid'];
 				$q_view['form']['fields']['postid'] = array("tags" => "name='postid' value='$postid' type='hidden'"); 
 				if(qa_opt("qa_featured_enable_user_reads")){
+					$q_view['form']['fields']['read_formcode'] = array("tags" => "name='read_formcode' value='" . qa_html(qa_get_form_security_code('user_read')) . "' type='hidden'");
 					$query = "select postid from ^userreads where userid = # and postid = #";
 					$result = qa_db_query_sub($query, qa_get_logged_in_userid(), $postid);
 					$id = qa_db_read_one_value($result, true);

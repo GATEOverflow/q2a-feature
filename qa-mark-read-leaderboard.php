@@ -111,7 +111,7 @@ class mark_read_leaderboard {
 
         // Leaderboard table container
         $html .= '<h3 id="leaderboardTitle"></h3>';
-        $version = 2.3;
+        $version = 2.4;
         $html .= '<div id="leaderboardTable" class="q2a-leaderboard-table-wrap"></div>';
         $html .= '<link rel="stylesheet" href="' . $this->urltoroot . 'qa-read-analytics.css?v=' . $version. '">';
         $html .= '<script src="' . $this->urltoroot . 'qa-read-analytics.js?v=' . $version . '"></script>';

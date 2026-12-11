@@ -17,6 +17,7 @@
 	//Creating a page for stats for all the viewed page.
 	qa_register_plugin_module('page','qa-read-stats-page.php','qa_read_stats_page','Read Statistics Page');
 	qa_register_plugin_module('page','qa-read-stats-ajax.php','qa_read_stats_ajax','Read Stats AJAX');
+	qa_register_plugin_module('page','qa-read-toggle-ajax.php','qa_read_toggle_ajax','Read Toggle AJAX');
 
 	//Creating a page for leader board based on viewed questions.
 	qa_register_plugin_module('page', 'qa-mark-read-leaderboard.php', 'mark_read_leaderboard', 'Page for showing leader board based on mark read');
